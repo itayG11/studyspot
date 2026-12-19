@@ -37,6 +37,13 @@ import { kindLine } from './storyNumbers'
 import { restingPoint, TALL_GEOMETRY, transitionWindows, WIDE_GEOMETRY, type Geometry } from './storyGeometry'
 import styles from './story.module.css'
 
+// The section's top at the top of the screen to its end at the bottom: "start start"
+// to "end end". Written "start 0vh" (0vh is 0) on purpose: Motion turns an offset it can
+// map into the browser's own ViewTimeline, and Chrome 160 refused to build one
+// ("Invalid inset", Sentry STUDYSPOT-4, 19 Dec). With "vh" in it Motion keeps its own
+// scroll tracking, as it does in browsers without ViewTimeline. e2e/story-timeline.spec.ts
+const STORY_OFFSET: ['start 0vh', 'end end'] = ['start 0vh', 'end end']
+
 // "word": one large word behind each room's text (wave 17, the apple.com
 // product-page move), decoration only, hidden from screen readers.
 const ROOMS: { kind: PlaceKind; line: string; word: string }[] = [
@@ -61,7 +68,7 @@ export const StoryScroller = memo(function StoryScroller(props: StoryProps) {
 
 function ScrollStory({ buildings, places, onToFinder }: StoryProps) {
   const section = useRef<HTMLElement>(null)
-  const { scrollYProgress: p } = useScroll({ target: section, offset: ['start start', 'end end'] })
+  const { scrollYProgress: p } = useScroll({ target: section, offset: STORY_OFFSET })
   const tall = useMediaQuery(TALL_QUERY)
   const g = tall ? TALL_GEOMETRY : WIDE_GEOMETRY
   useRestAfterTouch(section, p, tall, g)
