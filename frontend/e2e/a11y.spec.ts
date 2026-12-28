@@ -3,7 +3,7 @@
 // a third of real problems: keyboard use and screen readers are still
 // checked by hand.
 
-import { isMapTile } from './tiles.ts'
+import { isMapTile, placeMapReady } from './tiles.ts'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -77,6 +77,7 @@ for (const [label, viewport, colorScheme] of [
     await expect(page.getByRole('button', { name: 'התנתקות' })).toBeVisible() // signed in; not the name, which the login button contains too
 
     await page.goto(`/spaces/${await firstPlace(page, 'M206')}`)
+    await placeMapReady(page)
     if (viewport.width <= 760) {
       // On a phone the seat map is in the booking sheet (3 Nov): the page first, then the open sheet.
       await check(page, 'lab')
@@ -91,11 +92,12 @@ for (const [label, viewport, colorScheme] of [
 
     await page.goto(`/spaces/${await firstPlace(page, 'EM107')}`)
     await expect(page.getByRole('heading', { name: 'EM107' })).toBeVisible()
+    await placeMapReady(page)
     await check(page, 'room')
 
     // A walk-in place: its steps and the small map of its building (the "where is it" card).
     await page.goto(`/spaces/${await firstPlace(page, 'ספרייה')}`)
-    await expect(page.getByRole('region', { name: 'איפה זה' }).locator('.leaflet-container')).toBeVisible()
+    await placeMapReady(page)
     await check(page, 'walk-in place with its map')
 
     await page.goto('/me')
