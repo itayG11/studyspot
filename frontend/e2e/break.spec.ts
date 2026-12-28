@@ -2,7 +2,7 @@
 // rules are tested in backend/tests/test_break.py; here the page's answer is
 // changed on its way, and the page is checked for what a visitor sees, and by axe.
 
-import { isMapTile } from './tiles.ts'
+import { isMapTile, placeMapReady } from './tiles.ts'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -33,7 +33,7 @@ for (const [label, viewport, colorScheme] of [
     await page.waitForFunction(
       "document.getAnimations().every((a) => !(a.timeline instanceof DocumentTimeline) || a.effect?.getTiming().iterations === Infinity || a.playState !== 'running')",
     )
-    await expect(page.locator('.leaflet-tooltip:empty')).toHaveCount(0) // a map label still being filled in has no name yet
+    await placeMapReady(page)
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
     expect(result.violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
   })
