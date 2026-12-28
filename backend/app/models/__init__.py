@@ -39,6 +39,7 @@ from app.models.people import (
 from app.models.push import ClosingNotice, NoticeEmail, PushSubscription
 from app.models.reports import OccupancyReport, ReportResolution, ReportStatus
 from app.models.screens import PlaceScreen
+from app.models.visits import DailyVisits
 from app.models.waitlist import WaitlistEntry
 from app.models.webhooks import DeliveryStatus, WebhookDelivery, WebhookEndpoint, WebhookTestHit
 
@@ -60,6 +61,7 @@ __all__ = [
     "CheckInMode",
     "ClassSlot",
     "ClosingNotice",
+    "DailyVisits",
     "DeliveryStatus",
     "EmailSignInCode",
     "Institution",

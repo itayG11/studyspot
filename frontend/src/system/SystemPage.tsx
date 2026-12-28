@@ -12,6 +12,7 @@ import { useApi } from '../hooks/useApi'
 import { formatDay, formatTime } from '../logic/time'
 import { useInstitution } from '../institution'
 import { ActionError, Button, ConfirmButton, ErrorState, PageLoading } from '../ui'
+import { Usage } from './Usage'
 import admin from '../admin/admin.module.css'
 import styles from './system.module.css'
 
@@ -22,6 +23,7 @@ export function SystemPage() {
       <p className={admin.eyebrow}>ניהול המערכת</p>
       <h1 className={admin.title}>ניהול המערכת</h1>
       <p className={admin.lead}>כאן יוצרים מוסד, שולחים קישור הזמנה למי שינהל אותו, ומאשרים כללי כניסה.</p>
+      <Usage />
       <PendingRules />
       <NewInstitutionForm onCreated={institutions.reload} />
       <h2 className={admin.formTitle}>כל המוסדות</h2>

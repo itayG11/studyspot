@@ -2,6 +2,9 @@
 the database lets exactly one through.
 
 There is no lock in the booking code: the EXCLUDE constraints alone decide.
+Checking them, several inserts can end up waiting for each other; PostgreSQL
+then ends all but one with "deadlock detected". The API answers that with a
+409 too (app/api/actions.py), so the race goes through run_action, as there.
 Like test_concurrency.py, this commits real data through separate
 connections and cleans up after itself.
 """
@@ -12,12 +15,14 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from conftest import SUNDAY_10AM
-from sqlalchemy import Engine, delete
+from fastapi import HTTPException
+from sqlalchemy import Engine, delete, func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.api.actions import run_action
 from app.bookings import create_booking
-from app.errors import Refusal
-from app.models import Building, Institution, OpeningHours, Place, PlaceKind, Seat, User
+from app.models import Booking, Building, Institution, OpeningHours, Place, PlaceKind, Seat, User
 
 STUDENTS = 10
 MONDAY_14 = datetime(2026, 10, 12, 14, 0, tzinfo=ZoneInfo("Asia/Jerusalem"))
@@ -63,15 +68,14 @@ def test_only_one_booking_wins(engine: Engine, target: str):
             user = session.get(User, user_id)
             start_together.wait()
             try:
-                create_booking(
+                run_action(session, lambda: create_booking(
                     session, user, place_id, seat, MONDAY_14, MONDAY_14 + timedelta(hours=2),
                     SUNDAY_10AM,
-                )
-                session.commit()
+                ))
                 outcome = "ok"
-            except Refusal as error:
+            except HTTPException as error:
                 session.rollback()
-                outcome = error.code
+                outcome = f"{error.status_code} {error.detail}"
         with lock:
             outcomes.append(outcome)
 
@@ -81,8 +85,30 @@ def test_only_one_booking_wins(engine: Engine, target: str):
             thread.start()
         for thread in threads:
             thread.join(timeout=30)
-        assert sorted(outcomes) == ["ok"] + ["slot_taken"] * (STUDENTS - 1)
+        # Everyone got an answer: one booking, and a refusal for each of the others.
+        assert len(outcomes) == STUDENTS and outcomes.count("ok") == 1
+        assert set(outcomes) - {"ok"} <= {"409 slot_taken", "409 concurrent_request"}
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).where(Booking.place_id == place_id)) == 1
     finally:
         with Session(engine) as session:
             session.execute(delete(Institution).where(Institution.id == institution_id))
             session.commit()
+
+
+def test_a_deadlock_is_a_refusal_and_any_other_database_failure_is_not(session):
+    class Failure(Exception):
+        def __init__(self, code: str):
+            self.sqlstate = code
+
+    def failing(code: str):
+        def action():
+            raise OperationalError("INSERT", {}, Failure(code))
+
+        return action
+
+    with pytest.raises(HTTPException) as refused:
+        run_action(session, failing("40P01"))
+    assert (refused.value.status_code, refused.value.detail) == (409, "concurrent_request")
+    with pytest.raises(OperationalError):
+        run_action(session, failing("57014"))  # a statement that ran out of time
