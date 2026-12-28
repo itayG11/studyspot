@@ -105,3 +105,83 @@
   background: var(--fill);
   border-radius: 12px;
 }
+
+/* How much the site is used (Usage.tsx) */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.totals > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--s-3);
+  background: var(--fill);
+  border-radius: 12px;
+}
+
+.totals dt {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.totals dd {
+  margin: 0;
+  font: 700 var(--text-lg) / 1.4 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.usageTitle {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* Time runs with the page: the oldest day on the right. */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 96px;
+  border-block-end: 1px solid var(--hairline);
+}
+
+.bars span {
+  flex: 1;
+  background: var(--free);
+  border-start-start-radius: 3px;
+  border-start-end-radius: 3px;
+}
+
+.usageDays summary {
+  min-block-size: 24px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.usageTable {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.usageTable th,
+.usageTable td {
+  padding: var(--s-2);
+  text-align: start;
+  border-block-end: 1px solid var(--hairline);
+}
+
+.usageTable thead th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.usageTable tbody th {
+  font-weight: 400;
+}

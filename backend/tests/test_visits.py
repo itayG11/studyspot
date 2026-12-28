@@ -21,3 +21,9 @@ def test_the_widget_the_api_and_the_monitor_are_not():
     assert not _is_visit(_request("/api/v1/places"))
     assert not _is_visit(_request("/v1/places"))
     assert not _is_visit(_request("/api/health"))
+
+
+def test_the_counters_own_call_does_not_take_the_catch_up_sweep():
+    """It is sent first: the data asked for right after it must be the one that waits."""
+    assert not _is_visit(_request("/visits"))
+    assert not _is_visit(_request("/api/visits"))

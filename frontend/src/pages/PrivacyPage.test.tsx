@@ -56,6 +56,14 @@ describe('PrivacyPage', () => {
     expect(screen.getByText(/אין כלי מעקב באתר/)).toBeInTheDocument()
   })
 
+  it('says visits are counted, what is kept, and what is not', () => {
+    render(<MemoryRouter><PrivacyPage /></MemoryRouter>)
+    expect(screen.getByRole('heading', { name: 'ספירת כניסות' })).toBeInTheDocument()
+    expect(screen.getByText(/שני מספרים לכל יום, ולא מי נכנס/)).toBeInTheDocument()
+    expect(screen.getByText(/זוכר את התאריך האחרון/)).toBeInTheDocument()
+    expect(screen.queryByText(/אין סטטיסטיקות ביקורים/)).not.toBeInTheDocument()
+  })
+
   it('says how long things are kept, and that the server log has no addresses or queries', () => {
     render(<MemoryRouter><PrivacyPage /></MemoryRouter>)
     expect(screen.getByRole('heading', { name: 'כמה זמן נשמר' })).toBeInTheDocument()

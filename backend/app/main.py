@@ -34,6 +34,7 @@ from app.api import (
     shares,
     system,
     v1,
+    visits,
     webhook_tester,
 )
 from app.body_limit import BodyLimit
@@ -117,9 +118,11 @@ def _is_visit(request: Request) -> bool:
     """A person on the site. Not the uptime monitor, and not a machine that
     asks on its own all day: the occupancy widget on a lobby screen, or an
     institution's script on /v1. Those would keep the free database awake
-    around the clock (wave 14 review)."""
+    around the clock (wave 14 review). Nor the counter's own call: it comes
+    first, and would take the catch-up sweep's place, so the page's data
+    would be read before the sweep is done."""
     path = request.url.path
-    if path in HEALTH_PATHS or path.startswith(("/v1/", "/api/v1/")):
+    if path in HEALTH_PATHS or path in ("/visits", "/api/visits") or path.startswith(("/v1/", "/api/v1/")):
         return False
     return request.headers.get("x-studyspot-widget") is None
 
@@ -192,4 +195,5 @@ app.include_router(webhook_tester.router)
 app.include_router(system.router)
 app.include_router(push.router)
 app.include_router(client_errors.router)
+app.include_router(visits.router)
 

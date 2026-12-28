@@ -2,10 +2,11 @@
 // The server checks the role on every call.
 
 import { api } from './client'
-import type { Invite, InviteCreated, InstitutionListItem, LoginRule, NewInstitution, PendingRule, SystemInstitution } from './types'
+import type { Invite, InviteCreated, InstitutionListItem, LoginRule, NewInstitution, PendingRule, SystemInstitution, Usage } from './types'
 
 const institution = (slug: string) => `/system/institutions/${encodeURIComponent(slug)}`
 
+export const getUsage = () => api<Usage>('/system/usage', { auth: true })
 export const getAllInstitutions = () => api<SystemInstitution[]>('/system/institutions', { auth: true })
 export const createInstitution = (body: NewInstitution) =>
   api<SystemInstitution>('/system/institutions', { method: 'POST', auth: true, body })

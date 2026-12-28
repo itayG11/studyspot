@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetSessionForTests } from '../api/client'
-import type { Invite, PendingRule, SystemInstitution } from '../api/types'
+import type { Invite, PendingRule, SystemInstitution, Usage } from '../api/types'
 import { AuthProvider } from '../auth/AuthContext'
 import { InstitutionProvider } from '../institution'
 import { INSTITUTION, jsonResponse } from '../test/fixtures'
@@ -17,10 +17,15 @@ let pending: PendingRule[]
 let deletes: string[]
 let posts: { path: string; body: unknown }[]
 let invites: Invite[]
+let usage: Usage | null
 
 beforeEach(() => {
   resetSessionForTests()
   institutions = [BRAUDE]
+  usage = {
+    days: Array.from({ length: 30 }, (_, i) => ({ day: `2026-10-${String(i + 1).padStart(2, '0')}`, views: i === 9 ? 12 : i === 29 ? 4 : 0, visitors: i === 9 ? 7 : i === 29 ? 3 : 0 })),
+    weeks: [{ week: '2026-10-18', sign_ups: 0, bookings: 0, check_ins: 0 }, { week: '2026-10-25', sign_ups: 2, bookings: 5, check_ins: 6 }],
+  }
   pending = [
     { id: 9, provider: 'email', value: 'telhai.ac.il', approved: false, institution_slug: 'tel-hai', institution_name: 'מכללת תל חי' },
     { id: 10, provider: 'microsoft', value: '11111111-2222-3333-4444-555555555555', approved: false, institution_slug: 'tel-hai', institution_name: 'מכללת תל חי' },
@@ -58,6 +63,7 @@ beforeEach(() => {
       institutions = institutions.map((i) => ({ ...i, closes_at: null }))
       return Promise.resolve(jsonResponse(institutions[0]))
     }
+    if (path === '/system/usage') return Promise.resolve(usage ? jsonResponse(usage) : jsonResponse({ detail: 'unknown' }, 500))
     if (path === '/system/login-rules') return Promise.resolve(jsonResponse(pending))
     if (path === '/system/login-rules/9/approve') {
       pending = pending.filter((r) => r.id !== 9)
@@ -87,7 +93,7 @@ afterEach(() => {
 
 function renderPage() {
   const router = createMemoryRouter([{ path: '/system', Component: SystemPage }], { initialEntries: ['/system'] })
-  render(
+  return render(
     <AuthProvider>
       <InstitutionProvider slug="braude">
         <ToastProvider><RouterProvider router={router} /></ToastProvider>
@@ -97,6 +103,26 @@ function renderPage() {
 }
 
 describe('SystemPage', () => {
+  it('shows how much the site is used, by day and by week', async () => {
+    renderPage()
+    const section = await screen.findByRole('region', { name: 'שימוש באתר' })
+    const weeks = await within(section).findByRole('table', { name: 'שימוש לפי שבוע' })
+    expect(within(weeks).getAllByRole('row').map((r) => r.textContent)).toEqual(['תחילת השבועהרשמותהזמנות שמומשוכניסות למקום', '25/10256', '18/10000'])
+    expect(within(section).getByText('מבקרים היום').nextSibling).toHaveTextContent('3')
+    expect(within(section).getByText(/היום העמוס ביותר: 10\/10, עם 12 כניסות/)).toBeInTheDocument()
+    expect(localStorage.getItem('studyspot:visits-not-counted')).toBe('1') // the owner's browser
+  })
+
+  it('says so when nothing was counted yet, and the rest of the page works when the numbers fail', async () => {
+    usage!.days = usage!.days.map((d) => ({ ...d, views: 0, visitors: 0 }))
+    const first = renderPage()
+    expect(await screen.findByText('עוד לא נספרו כניסות.')).toBeInTheDocument()
+    first.unmount()
+    usage = null
+    renderPage()
+    expect(await screen.findByText('מכללת בראודה')).toBeInTheDocument()
+  })
+
   it('lists every institution, hidden ones too, with a link to manage each', async () => {
     renderPage()
     const row = (await screen.findByText('מכללת בראודה')).closest('li')!

@@ -617,3 +617,9 @@ export interface WebhookTester {
   failing: boolean
   hits: TestHit[]
 }
+
+// GET /system/usage: visits by day, real use by week (backend app/usage.py).
+export interface Usage {
+  days: { day: string; views: number; visitors: number }[]
+  weeks: { week: string; sign_ups: number; bookings: number; check_ins: number }[]
+}

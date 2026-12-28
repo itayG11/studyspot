@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import campus_setup, closing, institutions
+from app import campus_setup, closing, institutions, usage
 from app.api.auth import get_mailer
 from app.api.deps import Slug, get_session
 from app.auth import get_current_user
@@ -74,6 +74,18 @@ def proxy_check(owner: OwnerDep, request: Request, response: Response, settings:
         trusted_hops=settings.trusted_proxy_hops,
         counted_address=client_address(request, settings.trusted_proxy_hops),
     )
+
+
+class UsageOut(BaseModel):
+    days: list[usage.Day]
+    weeks: list[usage.Week]
+
+
+@router.get("/system/usage", response_model=UsageOut)
+def site_usage(owner: OwnerDep, response: Response, db: SessionDep, now: NowDep):
+    """Visits by day, and sign-ups, bookings and check-ins by week."""
+    response.headers["Cache-Control"] = "no-store"
+    return UsageOut(days=usage.visits_by_day(db, usage.local_day(now)), weeks=usage.use_by_week(db, now))
 
 
 @router.get("/system/institutions", response_model=list[SystemInstitutionOut])
